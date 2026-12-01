@@ -1442,3 +1442,25 @@ textarea.note::placeholder {
 .occasion-input { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 12px 0; font-size: 13px; }
 .occasion-input input { width: 80px; min-height: 36px; padding: 5px 8px; font-variant-numeric: tabular-nums; }
 @media (max-width: 640px) { .view-switch button { padding-inline: 8px; } .timeline-label { flex-wrap: wrap; gap: 2px 8px; } }
+
+/* A single visual anchor turns the estimate into a readable whole. */
+.hero-visual { display: grid; grid-template-columns: minmax(220px, 320px) minmax(0, 1fr); gap: clamp(28px, 6vw, 72px); align-items: center; }
+.life-orbit { min-width: 0; max-width: 320px; width: 100%; }
+.life-orbit svg { display: block; width: 100%; overflow: visible; }
+.orbit-outer { fill: none; stroke: var(--line); stroke-width: 1; stroke-dasharray: 2 7; }
+.orbit-track { fill: none; stroke: var(--cell-ahead); stroke-width: 15; }
+.orbit-progress { fill: none; stroke: var(--accent); stroke-width: 15; stroke-linecap: round; }
+.orbit-start { fill: var(--surface); stroke: var(--accent); stroke-width: 2; }
+.orbit-marker { fill: var(--ink); stroke: var(--bg); stroke-width: 4; }
+.orbit-label, .orbit-caption { fill: var(--muted); font-family: var(--sans); font-size: 10px; letter-spacing: .1em; }
+.orbit-caption { letter-spacing: 0; font-size: 12px; }
+.orbit-number { fill: var(--ink); font: 500 44px var(--mono); letter-spacing: -.06em; }
+.orbit-legend { display: flex; justify-content: center; gap: 20px; color: var(--muted); font-size: 11px; margin-top: -4px; }
+.orbit-legend span { display: flex; align-items: center; gap: 6px; }
+.orbit-legend i { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+.orbit-legend span + span i { background: var(--cell-ahead); }
+.hero-data .big { font-size: clamp(35px, 5vw, 62px); }
+.decade-years { display: flex; height: 46px; align-items: stretch; gap: 4px; margin: 15px 0 12px; }
+.decade-year { position: relative; flex: 1; background: var(--cell-ahead); border-radius: 3px; overflow: hidden; }
+.decade-year i { display: block; width: 100%; position: absolute; bottom: 0; background: var(--accent); border-radius: inherit; }
+@media (max-width: 640px) { .hero-visual { grid-template-columns: 1fr; gap: 24px; } .life-orbit { max-width: 240px; margin: 0 auto; } .hero-data .big { font-size: clamp(34px, 9vw, 55px); } }

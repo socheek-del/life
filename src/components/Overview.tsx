@@ -25,7 +25,6 @@ export function Overview({ profile, stats, store, unit, setUnit, theme, signedIn
   const [view, setView] = useState<"grid" | "decades" | "timeline" | "ahead">("decades");
   const [selected, setSelected] = useState<HoverCell | null>(null);
   const noteKeys = useMemo(() => new Set(Object.keys(store.data.notes)), [store.data.notes]);
-  const pct = stats.progress * 100;
   const age = completedYears(stats.birth, stats.today);
   const nextBirthday = addYears(stats.birth, age + 1);
   const toBirthday = daysBetween(stats.today, nextBirthday);
@@ -45,6 +44,9 @@ export function Overview({ profile, stats, store, unit, setUnit, theme, signedIn
   return (
     <>
       <section className="hero" aria-label="Your life so far">
+        <div className="hero-visual">
+          <LifeOrbit stats={stats} />
+          <div className="hero-data">
         <div className="hero-nums">
           <div>
             <div className="big">{nf.format(stats.lived[unit])}</div>
@@ -56,20 +58,14 @@ export function Overview({ profile, stats, store, unit, setUnit, theme, signedIn
             <div className="caps">{leftLabel}</div>
           </div>
         </div>
-        <div className="hero-readout">
-          <span className="caps">{stats.overtime ? "Estimate passed" : "Share of estimated life lived"}</span>
-          <strong>{stats.overtime ? `${Math.round(stats.lifespan)} years` : `${pct < 10 ? pct.toFixed(1) : Math.round(pct)}%`}</strong>
-          <span>{stats.overtime ? "You have outlived this estimate." : `Based on an estimated ${Math.round(stats.lifespan)}-year life.`}</span>
-        </div>
-        <div className="progress" role="progressbar" aria-valuenow={Math.round(pct)} aria-valuemin={0} aria-valuemax={100} aria-label="Share of life lived">
-          <span style={{ width: `${pct}%` }} />
-        </div>
         <p className="source">
           {source} ·{" "}
           <button className="link" onClick={onEditProfile}>
             Change
           </button>
         </p>
+          </div>
+        </div>
       </section>
 
       <section className="panel grid-panel" aria-label="Life views">
@@ -174,6 +170,28 @@ export function Overview({ profile, stats, store, unit, setUnit, theme, signedIn
   );
 }
 
+
+function LifeOrbit({ stats }: { stats: LifeStats }) {
+  const progress = Math.min(1, Math.max(0, stats.progress));
+  const circumference = 2 * Math.PI * 112;
+  const theta = progress * Math.PI * 2 - Math.PI / 2;
+  const x = 150 + 112 * Math.cos(theta);
+  const y = 150 + 112 * Math.sin(theta);
+  return <div className="life-orbit" role="img" aria-label={`${Math.round(progress * 100)} percent of estimated life lived; an estimate, not a prediction`}>
+    <svg viewBox="0 0 300 300" aria-hidden="true">
+      <circle className="orbit-outer" cx="150" cy="150" r="132" />
+      <circle className="orbit-track" cx="150" cy="150" r="112" />
+      <circle className="orbit-progress" cx="150" cy="150" r="112" strokeDasharray={`${circumference * progress} ${circumference}`} transform="rotate(-90 150 150)" />
+      <circle className="orbit-start" cx="150" cy="38" r="4" />
+      <circle className="orbit-marker" cx={x} cy={y} r="7" />
+      <text className="orbit-label" x="150" y="120" textAnchor="middle">YOUR LIFE SO FAR</text>
+      <text className="orbit-number" x="150" y="163" textAnchor="middle">{Math.round(progress * 100)}%</text>
+      <text className="orbit-caption" x="150" y="186" textAnchor="middle">{stats.overtime ? "estimate passed" : "of estimated lifespan"}</text>
+    </svg>
+    <div className="orbit-legend"><span><i /> Lived</span><span><i /> Estimated ahead</span></div>
+  </div>;
+}
+
 function Stat({ label, value, sub }: { label: string; value: string; sub: string }) {
   return (
     <div className="stat">
@@ -195,11 +213,18 @@ function Decades({ stats, events }: { stats: LifeStats; events: Store["data"]["e
       const chapters = events.filter(e => e.kind === "chapter" && e.start < end && (!e.end || e.end > start));
       return <article className="decade" key={i}>
         <div className="decade-top"><span className="caps">Ages {startAge}–{startAge + 9}</span><span>{Math.round(percent)}%</span></div>
-        <div className="decade-bar"><span style={{width: `${percent}%`}} /></div>
+        <div className="decade-years" aria-label={`${Math.round(percent)} percent of this decade lived`}>
+          {Array.from({length: 10}, (_, year) => {
+            const yearStart = addYears(stats.birth, startAge + year);
+            const yearEnd = addYears(stats.birth, startAge + year + 1);
+            const fill = spanPercent(yearStart, yearEnd, stats.today);
+            return <span className="decade-year" key={year}><i style={{height: `${fill}%`}} /></span>;
+          })}
+        </div>
         <div className="decade-chapters">{chapters.length ? chapters.map(e => <span key={e.id}><i className="dot" style={{background: e.color}} />{e.title}</span>) : <span className="muted">{percent === 100 ? "A decade lived" : percent > 0 ? "Your current decade" : "Ahead"}</span>}</div>
       </article>;
     })}
-  </div><p className="grid-foot">Each bar is a full decade; the estimate may end partway through one. Chapters appear where their dates overlap.</p></>;
+  </div><p className="grid-foot">Each column is one year of age; the estimate may end partway through a decade. Chapters appear where their dates overlap.</p></>;
 }
 
 function Timeline({ stats, events }: { stats: LifeStats; events: Store["data"]["events"] }) {

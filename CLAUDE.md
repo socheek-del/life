@@ -9,7 +9,7 @@ Life: a lifetime tracker at life.beanroti.com. React 19 + Vite on GitHub Pages; 
 - Colours are CSS tokens in `src/styles.css` (light and dark). The poster has its own two themes in `src/lib/poster.ts`. No cream, orange or yellow.
 - A new stored field needs `firestore.rules` updated (`hasOnly` lists) and `npm run deploy:firebase`.
 - Check 375px width and dark mode. Use the GitHub account `socheek-del`.
-- Design references come from Mobbin; check it before designing new screens.
+- For design-related tasks, check Mobbin unless the owner says otherwise. Explore references across domains and combine useful ideas when appropriate.
 
 ## Verify
 
