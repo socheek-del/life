@@ -32,8 +32,8 @@ Paused 2026-12-01 at the owner's request. Resume from "Next up".
 
 ## Not finished
 
-1. **HTTPS:** http://life.beanroti.com serves the app, but GitHub has not issued a certificate yet. After 8+ minutes, `https_certificate` was still missing, even after resetting the cname and redeploying. Check `gh api repos/socheek-del/life/pages`. When the certificate is approved, set `https_enforced=true`. Google sign-in and email links need HTTPS (the email link uses `location.origin`).
-2. **app.beanroti.com listing (not published):** add this entry to chaturanga `apps/beanroti/web/public/apps.json` after the FIRE entry, push it, then copy it into the Melon caddy-proxy container at `/data/sites/app/apps.json`. Do this only once https://life.beanroti.com returns 200. Another session has unpushed Club work in `~/coding/chaturanga`, so use a worktree from `origin/main` rather than that checkout.
+1. **HTTPS: fixed.** GitHub approved the certificate after restarting custom-domain provisioning; HTTPS enforcement is enabled, HTTPS returns 200, and HTTP redirects to HTTPS.
+2. **app.beanroti.com listing (not published):** add this entry to chaturanga `apps/beanroti/web/public/apps.json` after the FIRE entry, push it, then copy it into the Melon caddy-proxy container at `/data/sites/app/apps.json`. The prerequisite is now met: https://life.beanroti.com returns 200. Another session has unpushed Club work in `~/coding/chaturanga`, so use a worktree from `origin/main` rather than that checkout.
    ```json
    { "host": "life.beanroti.com", "url": "https://life.beanroti.com/", "name": "Life",
      "description": "A lifetime tracker: days lived, days left, your life in weeks with chapters, notes and countdowns.",
@@ -42,7 +42,14 @@ Paused 2026-12-01 at the owner's request. Resume from "Next up".
    ```
 3. **Live sign-in not yet tested** against the deployed site (Google popup, email link, first-sign-in migration, poster publish and read).
 
-## Next up (owner requests, 2026-12-01)
+## Continued work (2026-12-01)
+
+- Replaced Instrument Serif with Inter and IBM Plex Mono, including the poster, and changed the hero sentence into a percentage readout.
+- Added Grid, Decades, Timeline and Ahead views. Decades shows progress and overlapping chapters; Timeline maps chapters and milestones; Ahead offers approximate occasions at a chosen frequency, weeks/weekends, a birthday prompt and future ages. WHO remaining-life-expectancy data does not contain the survival probabilities needed for a survival curve.
+- `npm test` (29 tests) and `npm run build` pass. Playwright checked view switching and the frequency input at 375px in light and dark modes, with no page errors or horizontal overflow.
+- HTTPS is working and enforced after restarting GitHub Pages certificate provisioning. The app listing and live sign-in checks remain to be done. The UI changes are ready to deploy.
+
+## Original next up (owner requests, 2026-12-01)
 
 1. **Fonts: make it feel like a statistics app, not a newspaper.**
    - Drop Instrument Serif everywhere: the hero sentence, welcome h1, panel titles, goal dates, modal titles and the poster title in `src/lib/poster.ts`.

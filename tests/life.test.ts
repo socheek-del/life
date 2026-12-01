@@ -10,6 +10,8 @@ import {
   daysBetween,
   exactAge,
   expectedEnd,
+  estimatedOccasions,
+  spanPercent,
   isValidIso,
   lifeStats,
   remainingYears,
@@ -131,5 +133,19 @@ describe("grid cells", () => {
     expect(c.end).toBe("1994-06-01");
     expect(cellAt(b, "weeks", c.start).key).toBe("3-51");
     expect(cellByKey(b, "days", "0-0").end).toBe("1990-06-02");
+  });
+});
+
+describe("alternative views", () => {
+  it("clamps timeline positions at both ends and handles empty spans", () => {
+    expect(spanPercent("2000-01-01", "2020-01-01", "1990-01-01")).toBe(0);
+    expect(spanPercent("2000-01-01", "2020-01-01", "2030-01-01")).toBe(100);
+    expect(spanPercent("2000-01-01", "2000-01-01", "2000-01-01")).toBe(0);
+    expect(spanPercent("2000-01-01", "2020-01-01", "2010-01-01")).toBeCloseTo(50, 0);
+  });
+  it("estimates recurring occasions and avoids negative results", () => {
+    expect(estimatedOccasions(365.2425 * 10, 12)).toBe(120);
+    expect(estimatedOccasions(-1, 12)).toBe(0);
+    expect(estimatedOccasions(365, -2)).toBe(0);
   });
 });

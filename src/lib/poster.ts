@@ -42,7 +42,7 @@ export async function drawPoster(canvas: HTMLCanvasElement, d: PosterData, theme
   ctx.fillText(spaced("A LIFE IN WEEKS"), M, M + 10);
 
   ctx.fillStyle = t.ink;
-  ctx.font = "400 86px 'Instrument Serif', Georgia, serif";
+  ctx.font = "500 68px Inter, system-ui, sans-serif";
   ctx.fillText(d.name || "One life", M, M + 104);
 
   ctx.fillStyle = t.muted;

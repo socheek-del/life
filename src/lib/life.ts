@@ -228,3 +228,14 @@ export function daysUntil(today: string, date: string): number {
 export function decadeLabels(rows: number): number[] {
   return Array.from({ length: Math.floor((rows - 1) / 10) + 1 }, (_, i) => i * 10);
 }
+
+/** Position of a calendar date on a bounded span, expressed as a percentage. */
+export function spanPercent(start: string, end: string, date: string): number {
+  const span = daysBetween(start, end);
+  return span > 0 ? Math.max(0, Math.min(100, daysBetween(start, date) / span * 100)) : 0;
+}
+
+/** Approximate occasions over an estimated number of remaining days at a constant annual rate. */
+export function estimatedOccasions(days: number, perYear: number): number {
+  return Math.round(Math.max(0, days) / 365.2425 * Math.max(0, perYear));
+}

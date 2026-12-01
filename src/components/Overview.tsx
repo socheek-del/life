@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { countryName } from "../lib/countries";
-import { UNITS, addYears, cellAt, completedYears, daysBetween, type LifeStats, type Profile, type Unit } from "../lib/life";
+import { UNITS, addYears, cellAt, completedYears, daysBetween, estimatedOccasions, spanPercent, type LifeStats, type Profile, type Unit } from "../lib/life";
 import type { Store } from "../lib/store";
 import { CellPanel } from "./CellPanel";
 import { Chapters } from "./Chapters";
@@ -22,6 +22,7 @@ interface Props {
 }
 
 export function Overview({ profile, stats, store, unit, setUnit, theme, signedIn, onEditProfile, onSignIn }: Props) {
+  const [view, setView] = useState<"grid" | "decades" | "timeline" | "ahead">("decades");
   const [selected, setSelected] = useState<HoverCell | null>(null);
   const noteKeys = useMemo(() => new Set(Object.keys(store.data.notes)), [store.data.notes]);
   const pct = stats.progress * 100;
@@ -55,17 +56,11 @@ export function Overview({ profile, stats, store, unit, setUnit, theme, signedIn
             <div className="caps">{leftLabel}</div>
           </div>
         </div>
-        <p className="sentence">
-          {stats.overtime ? (
-            <>
-              You have outlived the estimate of <em>{Math.round(stats.lifespan)} years</em>. Every week now is a bonus.
-            </>
-          ) : (
-            <>
-              You have lived <em>{pct < 10 ? pct.toFixed(1) : Math.round(pct)}%</em> of an expected <em>{Math.round(stats.lifespan)}-year</em> life.
-            </>
-          )}
-        </p>
+        <div className="hero-readout">
+          <span className="caps">{stats.overtime ? "Estimate passed" : "Share of estimated life lived"}</span>
+          <strong>{stats.overtime ? `${Math.round(stats.lifespan)} years` : `${pct < 10 ? pct.toFixed(1) : Math.round(pct)}%`}</strong>
+          <span>{stats.overtime ? "You have outlived this estimate." : `Based on an estimated ${Math.round(stats.lifespan)}-year life.`}</span>
+        </div>
         <div className="progress" role="progressbar" aria-valuenow={Math.round(pct)} aria-valuemin={0} aria-valuemax={100} aria-label="Share of life lived">
           <span style={{ width: `${pct}%` }} />
         </div>
@@ -77,7 +72,13 @@ export function Overview({ profile, stats, store, unit, setUnit, theme, signedIn
         </p>
       </section>
 
-      <section className="panel grid-panel" aria-label="Life grid">
+      <section className="panel grid-panel" aria-label="Life views">
+        <div className="view-heading"><div><div className="caps">Explore your time</div><h2>Life, in perspective</h2></div>
+          <div className="segmented view-switch" role="group" aria-label="View">
+            {([ ["grid", "Grid"], ["decades", "Decades"], ["timeline", "Timeline"], ["ahead", "Ahead"] ] as const).map(([id, label]) => <button key={id} aria-pressed={view === id} className={view === id ? "on" : ""} onClick={() => setView(id)}>{label}</button>)}
+          </div>
+        </div>
+        {view === "grid" && <>
         <div className="grid-head">
           <div className="segmented" role="tablist" aria-label="Grid unit">
             {UNITS.map((u) => (
@@ -133,9 +134,13 @@ export function Overview({ profile, stats, store, unit, setUnit, theme, signedIn
                 ? "Each block is a year of age, one square per month."
                 : "One square per year, ten to a row."}
         </p>
+        </>}
+        {view === "decades" && <Decades stats={stats} events={store.data.events} />}
+        {view === "timeline" && <Timeline stats={stats} events={store.data.events} />}
+        {view === "ahead" && <Ahead stats={stats} age={age} toBirthday={toBirthday} />}
       </section>
 
-      {selected && unit === "weeks" && (
+      {view === "grid" && selected && unit === "weeks" && (
         <CellPanel
           key={selected.key}
           cell={selected}
@@ -177,4 +182,53 @@ function Stat({ label, value, sub }: { label: string; value: string; sub: string
       <div className="stat-sub">{sub}</div>
     </div>
   );
+}
+
+function Decades({ stats, events }: { stats: LifeStats; events: Store["data"]["events"] }) {
+  const count = Math.max(1, Math.ceil(Math.max(stats.lifespan, completedYears(stats.birth, stats.today) + 1) / 10));
+  return <><p className="view-intro">A wider view of the years behind and ahead of you.</p><div className="decades">
+    {Array.from({ length: count }, (_, i) => {
+      const startAge = i * 10;
+      const start = addYears(stats.birth, startAge);
+      const end = addYears(stats.birth, startAge + 10);
+      const percent = Math.max(0, Math.min(100, daysBetween(start, stats.today) / daysBetween(start, end) * 100));
+      const chapters = events.filter(e => e.kind === "chapter" && e.start < end && (!e.end || e.end > start));
+      return <article className="decade" key={i}>
+        <div className="decade-top"><span className="caps">Ages {startAge}–{startAge + 9}</span><span>{Math.round(percent)}%</span></div>
+        <div className="decade-bar"><span style={{width: `${percent}%`}} /></div>
+        <div className="decade-chapters">{chapters.length ? chapters.map(e => <span key={e.id}><i className="dot" style={{background: e.color}} />{e.title}</span>) : <span className="muted">{percent === 100 ? "A decade lived" : percent > 0 ? "Your current decade" : "Ahead"}</span>}</div>
+      </article>;
+    })}
+  </div><p className="grid-foot">Each bar is a full decade; the estimate may end partway through one. Chapters appear where their dates overlap.</p></>;
+}
+
+function Timeline({ stats, events }: { stats: LifeStats; events: Store["data"]["events"] }) {
+  const end = stats.end > stats.today ? stats.end : addYears(stats.birth, completedYears(stats.birth, stats.today) + 1);
+  const visible = events.filter(e => e.start <= end && (e.kind === "milestone" ? e.start >= stats.birth : !e.end || e.end > stats.birth));
+  const now = spanPercent(stats.birth, end, stats.today);
+  return <><p className="view-intro">Your chapters and moments on one line, from birth to the {stats.overtime ? "end of your current year" : "estimated horizon"}.</p>
+    <div className="timeline-scale"><span>Birth · {fmtDate(stats.birth)}</span><span>{stats.overtime ? "Current year" : "Estimate"} · {fmtDate(end)}</span></div>
+    <div className="timeline-axis"><span style={{width: `${now}%`}} /><i style={{left: `${now}%`}} /></div>
+    <div className="timeline-now" style={{marginLeft: `${now}%`}}>Today</div>
+    {visible.length ? <div className="timeline-rows">{visible.map(e => {
+      const start = spanPercent(stats.birth, end, e.start);
+      const finish = spanPercent(stats.birth, end, e.end || end);
+      return <div className="timeline-row" key={e.id}>
+        <div className="timeline-label"><span><i className="dot" style={{background: e.color}} />{e.title}</span><small>{fmtDate(e.start)}{e.kind === "chapter" && e.end ? ` – ${fmtDate(e.end)}` : ""}</small></div>
+        <div className="timeline-track"><i className="timeline-today" style={{left: `${now}%`}} />{e.kind === "chapter" ? <span className="timeline-band" style={{left: `${start}%`, width: `${Math.max(0.5, finish - start)}%`, background: e.color}} /> : <span className="timeline-moment" style={{left: `${start}%`, background: e.color}} />}</div>
+      </div>;
+    })}</div> : <p className="timeline-empty">Add chapters or moments below to see them on your timeline.</p>}
+    <p className="grid-foot">The horizon is an estimate, not a prediction. Open chapters extend to the horizon; dates outside the visible range are clipped.</p></>;
+}
+
+function Ahead({ stats, age, toBirthday }: { stats: LifeStats; age: number; toBirthday: number }) {
+  const [frequency, setFrequency] = useState("12");
+  const rate = Math.min(365, Math.max(0, Number(frequency) || 0));
+  return <><p className="view-intro">Small ways to picture the time ahead and what you might do with it.</p>
+    <div className="ahead-grid">
+      <article className="ahead-card"><span className="caps">A different unit</span><strong>≈ {nf.format(Math.floor(stats.left.days / 7))}</strong><h3>weeks ahead</h3><p>About {nf.format(Math.floor(stats.left.days / 7))} weekends, too. What would you like to make time for?</p></article>
+      <article className="ahead-card"><span className="caps">A fresh start</span><strong>{nf.format(toBirthday)}</strong><h3>days until your next birthday</h3><p>Is there an intention you would like to carry into your next year?</p></article>
+      <article className="ahead-card"><span className="caps">Your future self</span><strong>{age + 5} <small> / {age + 10} / {age + 20}</small></strong><h3>your age in 5, 10 and 20 years</h3><p>What could you begin now that your future self might appreciate?</p></article>
+      <article className="ahead-card occasion-card"><span className="caps">Make space for what matters</span><strong>≈ {nf.format(estimatedOccasions(stats.left.days, rate))}</strong><h3>possible occasions ahead</h3><label className="occasion-input">If it happens <input type="number" min="0" max="365" step="1" value={frequency} onChange={e => setFrequency(e.target.value)} onBlur={() => setFrequency(String(rate))} aria-label="Occasions per year" /> times a year</label><p>Think of a visit, a tradition, or anything you value. What would you like to make room for?</p></article>
+    </div><p className="grid-foot">Occasions assume the same frequency throughout your estimated remaining time; other people's circumstances are not included. Weeks and weekends are approximate, based on your current life estimate, not a prediction. Future ages are shown regardless of that estimate. Prompts draw on research into <a href="https://doi.org/10.1287/mnsc.2014.1901" target="_blank" rel="noreferrer">temporal landmarks</a> and <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC3764505/" target="_blank" rel="noreferrer">future-self continuity</a>; they are invitations to reflect, not guarantees of behavior change.</p></>;
 }

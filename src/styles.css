@@ -18,7 +18,7 @@
   --danger-soft: #f5e3e2;
   --shadow: 0 1px 2px rgb(21 24 27 / 0.05), 0 12px 32px -20px rgb(21 24 27 / 0.25);
   --sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-  --serif: "Instrument Serif", Georgia, "Times New Roman", serif;
+  --mono: "IBM Plex Mono", monospace;
   --radius: 14px;
   color-scheme: light;
 }
@@ -447,7 +447,7 @@ hr {
 }
 
 .sentence {
-  font-family: var(--serif);
+  font-family: var(--sans);
   font-size: clamp(22px, 3.2vw, 30px);
   line-height: 1.25;
   margin: 28px 0 16px;
@@ -455,7 +455,7 @@ hr {
 }
 
 .sentence em {
-  font-style: italic;
+  font-style: normal;
   text-decoration: underline;
   text-decoration-thickness: 1px;
   text-underline-offset: 5px;
@@ -812,7 +812,7 @@ legend {
 }
 
 .welcome h1 {
-  font-family: var(--serif);
+  font-family: var(--sans);
   font-weight: 400;
   font-size: clamp(40px, 6vw, 64px);
   line-height: 1.02;
@@ -848,7 +848,7 @@ legend {
 
 .cell-panel h2,
 .compose h2 {
-  font-family: var(--serif);
+  font-family: var(--sans);
   font-weight: 400;
   font-size: 26px;
   margin-top: 4px;
@@ -1079,7 +1079,7 @@ textarea.note::placeholder {
 }
 
 .featured-text h2 {
-  font-family: var(--serif);
+  font-family: var(--sans);
   font-weight: 400;
   font-size: 36px;
   margin: 4px 0 20px;
@@ -1134,7 +1134,7 @@ textarea.note::placeholder {
 }
 
 .goal-date {
-  font-family: var(--serif);
+  font-family: var(--sans);
   font-size: 28px;
   margin-top: 6px;
 }
@@ -1171,7 +1171,7 @@ textarea.note::placeholder {
 }
 
 .share-side h2 {
-  font-family: var(--serif);
+  font-family: var(--sans);
   font-weight: 400;
   font-size: 32px;
 }
@@ -1212,7 +1212,7 @@ textarea.note::placeholder {
 }
 
 .empty-state h1 {
-  font-family: var(--serif);
+  font-family: var(--sans);
   font-weight: 400;
   font-size: 36px;
 }
@@ -1256,7 +1256,7 @@ textarea.note::placeholder {
 }
 
 .modal-head h2 {
-  font-family: var(--serif);
+  font-family: var(--sans);
   font-weight: 400;
   font-size: 28px;
 }
@@ -1401,3 +1401,44 @@ textarea.note::placeholder {
     font-size: 20px;
   }
 }
+
+/* A compact statistical readout and alternative scales for the life grid. */
+.hero-readout { display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px 16px; margin: 28px 0 14px; color: var(--muted); font-size: 13px; }
+.hero-readout strong { color: var(--ink); font: 500 32px/1 var(--mono); letter-spacing: -.05em; }
+.big, .stat-value, .ring-num, .split-num { font-family: var(--mono); letter-spacing: -.05em; }
+.view-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px; margin-bottom: 24px; }
+.view-heading h2 { margin-top: 4px; font-size: 21px; }
+.view-intro { color: var(--muted); margin: -6px 0 20px; }
+.decades { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.decade, .ahead-card { border: 1px solid var(--line); border-radius: 10px; padding: 16px; min-width: 0; }
+.decade-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font: 500 14px var(--mono); }
+.decade-bar { height: 6px; background: var(--cell-ahead); border-radius: 4px; overflow: hidden; margin: 16px 0 12px; }
+.decade-bar span { display: block; height: 100%; background: var(--accent); }
+.decade-chapters { min-height: 20px; font-size: 12px; display: flex; flex-wrap: wrap; gap: 6px 12px; overflow-wrap: anywhere; }
+.decade-chapters span { display: inline-flex; align-items: center; gap: 5px; }
+.ahead-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.ahead-card { background: var(--surface-2); border-color: transparent; }
+.ahead-card strong { display: block; margin-top: 20px; font: 500 clamp(24px, 3vw, 36px)/1.1 var(--mono); letter-spacing: -.05em; }
+.ahead-card strong small { font-size: .55em; color: var(--muted); }
+.ahead-card h3 { margin: 8px 0 12px; font-size: 15px; }
+.ahead-card p { margin: 0; font-size: 13px; color: var(--muted); }
+@media (max-width: 640px) { .decades { grid-template-columns: repeat(2, minmax(0, 1fr)); } .ahead-grid { grid-template-columns: 1fr; } .view-switch { width: 100%; } .view-switch button { flex: 1; } .big { font-size: clamp(34px, 9vw, 55px); } }
+
+.timeline-scale { display: flex; justify-content: space-between; gap: 10px; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.timeline-axis { position: relative; height: 6px; margin-top: 12px; border-radius: 4px; background: var(--cell-ahead); }
+.timeline-axis > span { display: block; height: 100%; background: var(--ink); border-radius: inherit; }
+.timeline-axis > i { position: absolute; top: -4px; width: 14px; height: 14px; border: 3px solid var(--surface); border-radius: 50%; background: var(--accent); transform: translateX(-50%); }
+.timeline-now { color: var(--accent-ink); font-size: 11px; font-weight: 600; margin-top: 6px; transform: translateX(-50%); width: max-content; max-width: 100%; }
+.timeline-rows { display: grid; gap: 15px; margin-top: 24px; }
+.timeline-label { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; margin-bottom: 7px; font-size: 13px; }
+.timeline-label > span { display: flex; align-items: center; gap: 6px; min-width: 0; overflow-wrap: anywhere; }
+.timeline-label small { color: var(--muted); white-space: nowrap; font-size: 11px; }
+.timeline-track { height: 14px; position: relative; background: var(--surface-2); border-radius: 4px; }
+.timeline-today { position: absolute; left: 0; top: -2px; height: 18px; width: 1px; background: var(--accent); z-index: 1; }
+.timeline-band { position: absolute; top: 3px; height: 8px; border-radius: 4px; }
+.timeline-moment { position: absolute; top: 3px; width: 8px; height: 8px; transform: translateX(-50%) rotate(45deg); }
+.timeline-empty { color: var(--muted); font-size: 13px; padding: 18px 0; }
+.occasion-card { grid-column: 1 / -1; }
+.occasion-input { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 12px 0; font-size: 13px; }
+.occasion-input input { width: 80px; min-height: 36px; padding: 5px 8px; font-variant-numeric: tabular-nums; }
+@media (max-width: 640px) { .view-switch button { padding-inline: 8px; } .timeline-label { flex-wrap: wrap; gap: 2px 8px; } }
