@@ -1,7 +1,10 @@
+import healthy from "../data/healthyYears.json";
 import data from "../data/lifeTables.json";
+import type { HealthyYears } from "./energy";
 import type { LifeTables } from "./life";
 
 export const TABLES = data as LifeTables;
+export const HEALTHY = healthy as HealthyYears;
 
 export const COUNTRIES = Object.entries(TABLES.countries).map(([code, c]) => ({ code, name: c.name }));
 

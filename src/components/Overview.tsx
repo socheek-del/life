@@ -1,9 +1,12 @@
 import { useMemo, useState } from "react";
-import { countryName } from "../lib/countries";
+import { HEALTHY, TABLES, countryName } from "../lib/countries";
+import { healthyEndAge } from "../lib/energy";
 import { UNITS, addYears, cellAt, completedYears, daysBetween, estimatedOccasions, spanPercent, type LifeStats, type Profile, type Unit } from "../lib/life";
 import type { Store } from "../lib/store";
 import { CellPanel } from "./CellPanel";
 import { Chapters } from "./Chapters";
+import { LifeClock } from "./LifeClock";
+import { Budget, EnergyView, LifeDay, energyGradient, energyTint } from "./EnergyViews";
 import { LifeGrid, fmtDate, type HoverCell } from "./LifeGrid";
 
 const nf = new Intl.NumberFormat();
@@ -16,13 +19,47 @@ interface Props {
   unit: Unit;
   setUnit: (u: Unit) => void;
   theme: string;
+  energy: boolean;
+  /** Advanced: show the life-clock view. */
+  rings: boolean;
   signedIn: boolean;
   onEditProfile: () => void;
   onSignIn: () => void;
 }
 
-export function Overview({ profile, stats, store, unit, setUnit, theme, signedIn, onEditProfile, onSignIn }: Props) {
-  const [view, setView] = useState<"grid" | "decades" | "timeline" | "ahead">("decades");
+const VIEWS = [
+  ["decades", "Decades"],
+  ["day", "One day"],
+  ["energy", "Energy"],
+  ["budget", "Free time"],
+  ["timeline", "Timeline"],
+  ["ahead", "Ahead"],
+  ["grid", "Grid"],
+  ["clock", "Life clock"],
+] as const;
+type View = (typeof VIEWS)[number][0];
+
+function savedView(): View {
+  try {
+    const v = localStorage.getItem("life:view");
+    return VIEWS.some(([id]) => id === v) ? (v as View) : "decades";
+  } catch {
+    return "decades";
+  }
+}
+
+export function Overview({ profile, stats, store, unit, setUnit, theme, energy, rings, signedIn, onEditProfile, onSignIn }: Props) {
+  const [chosen, setViewState] = useState<View>(savedView);
+  const view: View = chosen === "clock" && !rings ? "decades" : chosen;
+  const setView = (v: View) => {
+    setViewState(v);
+    try {
+      localStorage.setItem("life:view", v);
+    } catch {
+      // ignore
+    }
+  };
+  const healthyEnd = healthyEndAge(TABLES, HEALTHY, profile.country, profile.sex, stats.lifespan);
   const [selected, setSelected] = useState<HoverCell | null>(null);
   const noteKeys = useMemo(() => new Set(Object.keys(store.data.notes)), [store.data.notes]);
   const age = completedYears(stats.birth, stats.today);
@@ -45,7 +82,6 @@ export function Overview({ profile, stats, store, unit, setUnit, theme, signedIn
     <>
       <section className="hero" aria-label="Your life so far">
         <div className="hero-visual">
-          <LifeOrbit stats={stats} />
           <div className="hero-data">
         <div className="hero-nums">
           <div>
@@ -71,7 +107,7 @@ export function Overview({ profile, stats, store, unit, setUnit, theme, signedIn
       <section className="panel grid-panel" aria-label="Life views">
         <div className="view-heading"><div><div className="caps">Explore your time</div><h2>Life, in perspective</h2></div>
           <div className="segmented view-switch" role="group" aria-label="View">
-            {([ ["grid", "Grid"], ["decades", "Decades"], ["timeline", "Timeline"], ["ahead", "Ahead"] ] as const).map(([id, label]) => <button key={id} aria-pressed={view === id} className={view === id ? "on" : ""} onClick={() => setView(id)}>{label}</button>)}
+            {VIEWS.filter(([id]) => id !== "clock" || rings).map(([id, label]) => <button key={id} aria-pressed={view === id} className={view === id ? "on" : ""} onClick={() => setView(id)}>{label}</button>)}
           </div>
         </div>
         {view === "grid" && <>
@@ -96,6 +132,12 @@ export function Overview({ profile, stats, store, unit, setUnit, theme, signedIn
               <i className="sw ahead" />
               Ahead
             </span>
+            {energy && (
+              <span title="Typical energy by age; turn off in Settings">
+                <i className="sw energy-ramp" />
+                Energy
+              </span>
+            )}
             {store.data.events.length > 0 && (
               <span className="chapter-dots" title="Chapters">
                 {store.data.events
@@ -118,6 +160,7 @@ export function Overview({ profile, stats, store, unit, setUnit, theme, signedIn
           noteKeys={noteKeys}
           selected={selected?.key}
           theme={theme}
+          energy={energy}
           onSelect={unit === "weeks" ? setSelected : undefined}
           label={`Life grid in ${unit}: ${nf.format(stats.lived[unit])} lived, ${nf.format(stats.left[unit])} left`}
         />
@@ -131,8 +174,12 @@ export function Overview({ profile, stats, store, unit, setUnit, theme, signedIn
                 : "One square per year, ten to a row."}
         </p>
         </>}
-        {view === "decades" && <Decades stats={stats} events={store.data.events} />}
-        {view === "timeline" && <Timeline stats={stats} events={store.data.events} />}
+        {view === "decades" && <Decades stats={stats} events={store.data.events} energy={energy} />}
+        {view === "day" && <LifeDay stats={stats} healthyEnd={healthyEnd} energy={energy} />}
+        {view === "energy" && <EnergyView stats={stats} healthyEnd={healthyEnd} />}
+        {view === "budget" && <Budget stats={stats} healthyEnd={healthyEnd} />}
+        {view === "timeline" && <Timeline stats={stats} events={store.data.events} energy={energy} />}
+        {view === "clock" && <LifeClock stats={stats} />}
         {view === "ahead" && <Ahead stats={stats} age={age} toBirthday={toBirthday} />}
       </section>
 
@@ -171,26 +218,6 @@ export function Overview({ profile, stats, store, unit, setUnit, theme, signedIn
 }
 
 
-function LifeOrbit({ stats }: { stats: LifeStats }) {
-  const progress = Math.min(1, Math.max(0, stats.progress));
-  const circumference = 2 * Math.PI * 112;
-  const theta = progress * Math.PI * 2 - Math.PI / 2;
-  const x = 150 + 112 * Math.cos(theta);
-  const y = 150 + 112 * Math.sin(theta);
-  return <div className="life-orbit" role="img" aria-label={`${Math.round(progress * 100)} percent of estimated life lived; an estimate, not a prediction`}>
-    <svg viewBox="0 0 300 300" aria-hidden="true">
-      <circle className="orbit-outer" cx="150" cy="150" r="132" />
-      <circle className="orbit-track" cx="150" cy="150" r="112" />
-      <circle className="orbit-progress" cx="150" cy="150" r="112" strokeDasharray={`${circumference * progress} ${circumference}`} transform="rotate(-90 150 150)" />
-      <circle className="orbit-start" cx="150" cy="38" r="4" />
-      <circle className="orbit-marker" cx={x} cy={y} r="7" />
-      <text className="orbit-label" x="150" y="120" textAnchor="middle">YOUR LIFE SO FAR</text>
-      <text className="orbit-number" x="150" y="163" textAnchor="middle">{Math.round(progress * 100)}%</text>
-      <text className="orbit-caption" x="150" y="186" textAnchor="middle">{stats.overtime ? "estimate passed" : "of estimated lifespan"}</text>
-    </svg>
-    <div className="orbit-legend"><span><i /> Lived</span><span><i /> Estimated ahead</span></div>
-  </div>;
-}
 
 function Stat({ label, value, sub }: { label: string; value: string; sub: string }) {
   return (
@@ -202,7 +229,7 @@ function Stat({ label, value, sub }: { label: string; value: string; sub: string
   );
 }
 
-function Decades({ stats, events }: { stats: LifeStats; events: Store["data"]["events"] }) {
+function Decades({ stats, events, energy }: { stats: LifeStats; events: Store["data"]["events"]; energy: boolean }) {
   const count = Math.max(1, Math.ceil(Math.max(stats.lifespan, completedYears(stats.birth, stats.today) + 1) / 10));
   return <><p className="view-intro">A wider view of the years behind and ahead of you.</p><div className="decades">
     {Array.from({ length: count }, (_, i) => {
@@ -218,29 +245,29 @@ function Decades({ stats, events }: { stats: LifeStats; events: Store["data"]["e
             const yearStart = addYears(stats.birth, startAge + year);
             const yearEnd = addYears(stats.birth, startAge + year + 1);
             const fill = spanPercent(yearStart, yearEnd, stats.today);
-            return <span className="decade-year" key={year}><i style={{height: `${fill}%`}} /></span>;
+            return <span className="decade-year" key={year} style={energy ? { background: energyTint(startAge + year + 0.5) } : undefined}><i style={{height: `${fill}%`}} /></span>;
           })}
         </div>
         <div className="decade-chapters">{chapters.length ? chapters.map(e => <span key={e.id}><i className="dot" style={{background: e.color}} />{e.title}</span>) : <span className="muted">{percent === 100 ? "A decade lived" : percent > 0 ? "Your current decade" : "Ahead"}</span>}</div>
       </article>;
     })}
-  </div><p className="grid-foot">Each column is one year of age; the estimate may end partway through a decade. Chapters appear where their dates overlap.</p></>;
+  </div><p className="grid-foot">Each column is one year of age; the estimate may end partway through a decade. Chapters appear where their dates overlap.{energy && " The green tint ahead shows typical energy at each age (Settings → Energy overlay)."}</p></>;
 }
 
-function Timeline({ stats, events }: { stats: LifeStats; events: Store["data"]["events"] }) {
+function Timeline({ stats, events, energy }: { stats: LifeStats; events: Store["data"]["events"]; energy: boolean }) {
   const end = stats.end > stats.today ? stats.end : addYears(stats.birth, completedYears(stats.birth, stats.today) + 1);
   const visible = events.filter(e => e.start <= end && (e.kind === "milestone" ? e.start >= stats.birth : !e.end || e.end > stats.birth));
   const now = spanPercent(stats.birth, end, stats.today);
   return <><p className="view-intro">Your chapters and moments on one line, from birth to the {stats.overtime ? "end of your current year" : "estimated horizon"}.</p>
     <div className="timeline-scale"><span>Birth · {fmtDate(stats.birth)}</span><span>{stats.overtime ? "Current year" : "Estimate"} · {fmtDate(end)}</span></div>
-    <div className="timeline-axis"><span style={{width: `${now}%`}} /><i style={{left: `${now}%`}} /></div>
+    <div className="timeline-axis" style={energy ? { background: energyGradient(0, completedYears(stats.birth, end) + 1, 60) } : undefined}><span style={{width: `${now}%`}} /><i style={{left: `${now}%`}} /></div>
     <div className="timeline-now" style={{marginLeft: `${now}%`}}>Today</div>
     {visible.length ? <div className="timeline-rows">{visible.map(e => {
       const start = spanPercent(stats.birth, end, e.start);
       const finish = spanPercent(stats.birth, end, e.end || end);
       return <div className="timeline-row" key={e.id}>
         <div className="timeline-label"><span><i className="dot" style={{background: e.color}} />{e.title}</span><small>{fmtDate(e.start)}{e.kind === "chapter" && e.end ? ` – ${fmtDate(e.end)}` : ""}</small></div>
-        <div className="timeline-track"><i className="timeline-today" style={{left: `${now}%`}} />{e.kind === "chapter" ? <span className="timeline-band" style={{left: `${start}%`, width: `${Math.max(0.5, finish - start)}%`, background: e.color}} /> : <span className="timeline-moment" style={{left: `${start}%`, background: e.color}} />}</div>
+        <div className="timeline-track" style={energy ? { background: energyGradient(0, completedYears(stats.birth, end) + 1, 30, "var(--surface-2)") } : undefined}><i className="timeline-today" style={{left: `${now}%`}} />{e.kind === "chapter" ? <span className="timeline-band" style={{left: `${start}%`, width: `${Math.max(0.5, finish - start)}%`, background: e.color}} /> : <span className="timeline-moment" style={{left: `${start}%`, background: e.color}} />}</div>
       </div>;
     })}</div> : <p className="timeline-empty">Add chapters or moments below to see them on your timeline.</p>}
     <p className="grid-foot">The horizon is an estimate, not a prediction. Open chapters extend to the horizon; dates outside the visible range are clipped.</p></>;

@@ -55,6 +55,8 @@ function Main() {
     return (UNITS as string[]).includes(u) ? (u as Unit) : "weeks";
   });
   const [theme, setThemeState] = useState(() => pref("life:theme", "auto"));
+  const [energy, setEnergyState] = useState(() => pref("life:energy", "on") === "on");
+  const [rings, setRingsState] = useState(() => pref("life:rings", "off") === "on");
   const [dialog, setDialog] = useState<"signin" | "settings" | "confirm-email" | null>(() => (needsEmailConfirmation() ? "confirm-email" : null));
   const [today, setToday] = useState(todayIso);
 
@@ -96,6 +98,14 @@ function Main() {
   const setUnit = (u: Unit) => {
     setUnitState(u);
     remember("life:unit", u);
+  };
+  const setEnergy = (on: boolean) => {
+    setEnergyState(on);
+    remember("life:energy", on ? "on" : "off");
+  };
+  const setRings = (on: boolean) => {
+    setRingsState(on);
+    remember("life:rings", on ? "on" : "off");
   };
   const cycleTheme = () => {
     const next = theme === "auto" ? (systemDark ? "light" : "dark") : "auto";
@@ -209,6 +219,8 @@ function Main() {
             unit={unit}
             setUnit={setUnit}
             theme={themeKey}
+            energy={energy}
+            rings={rings}
             signedIn={!!user}
             onEditProfile={() => setDialog("settings")}
             onSignIn={() => setDialog("signin")}
@@ -223,7 +235,7 @@ function Main() {
 
       {dialog === "signin" && <SignIn onClose={() => setDialog(null)} />}
       {dialog === "confirm-email" && <SignIn confirmEmail onClose={() => setDialog(null)} />}
-      {dialog === "settings" && <Settings store={store} user={user} onClose={() => setDialog(null)} />}
+      {dialog === "settings" && <Settings store={store} user={user} energy={energy} setEnergy={setEnergy} rings={rings} setRings={setRings} onClose={() => setDialog(null)} />}
     </>
   );
 }

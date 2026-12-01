@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { cellXY, dayNum, gridModel, hitTest, isoFromDayNum, layout, lineHeight, perLine } from "../lib/grid";
+import { energyAt } from "../lib/energy";
 import { gridRows, type Unit } from "../lib/life";
 import type { LifeEvent } from "../lib/store";
 
@@ -25,13 +26,15 @@ interface Props {
   theme: string;
   onSelect?: (c: HoverCell) => void;
   label: string;
+  /** Tint each year of age by typical energy (see lib/energy). */
+  energy?: boolean;
 }
 
 function css(el: Element, name: string) {
   return getComputedStyle(el).getPropertyValue(name).trim();
 }
 
-export function LifeGrid({ birth, end, today, unit, events, noteKeys, selected, theme, onSelect, label }: Props) {
+export function LifeGrid({ birth, end, today, unit, events, noteKeys, selected, theme, onSelect, label, energy }: Props) {
   const wrap = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const [width, setWidth] = useState(0);
@@ -78,6 +81,7 @@ export function LifeGrid({ birth, end, today, unit, events, noteKeys, selected, 
     const bonus = css(c, "--cell-bonus");
     const muted = css(c, "--subtle");
     const surface = css(c, "--surface");
+    const energyColor = css(c, "--energy");
     const t = dayNum(today);
     const endN = dayNum(end);
     const lh = lineHeight(lay);
@@ -97,13 +101,21 @@ export function LifeGrid({ birth, end, today, unit, events, noteKeys, selected, 
       if (firstInLine && row % (every * lay.yearsPerLine) === 0) ctx.fillText(String(row), 0, y + lh / 2);
     }
 
+    const pitch = lay.cell + lay.gap;
     for (let row = 0; row < rows; row++) {
       const n = model.colsIn(row);
+      // A soft wash behind the year that shows through the gaps, strongest in the high-energy years.
+      const vigour = energy ? energyAt(row + 0.5) : 0;
       for (let col = 0; col < n; col++) {
         const s = model.start(row, col);
         if (s >= endN && s > t) continue;
         const e = model.end(row, col);
         const [x, y] = cellXY(lay, plc, row, col);
+        if (energy) {
+          ctx.globalAlpha = 0.04 + 0.2 * vigour ** 2;
+          ctx.fillStyle = energyColor;
+          ctx.fillRect(x - lay.gap / 2, y, pitch, lh);
+        }
         const isNow = s <= t && t < e;
         const isLived = e <= t;
         let fill = isLived ? (s >= endN ? bonus : lived) : ahead;
@@ -125,6 +137,20 @@ export function LifeGrid({ birth, end, today, unit, events, noteKeys, selected, 
           ctx.beginPath();
           ctx.roundRect(x, y + (lh - size) / 2, size, size, r);
           ctx.fill();
+        }
+        // Ahead of today, the energy colour mixes into the cell itself so the fade is easy to read.
+        if (energy && !isLived && !isNow && !ch) {
+          ctx.globalAlpha = 0.55 * vigour ** 2;
+          ctx.fillStyle = energyColor;
+          if (lay.dots) {
+            ctx.beginPath();
+            ctx.arc(x + lay.cell / 2 + 0.5, y + lh / 2, Math.max(0.7, Math.min(lay.cell, lh) * 0.42), 0, Math.PI * 2);
+            ctx.fill();
+          } else {
+            ctx.beginPath();
+            ctx.roundRect(x, y + (lh - size) / 2, size, size, r);
+            ctx.fill();
+          }
         }
         ctx.globalAlpha = 1;
         if (!lay.dots && size >= 5) {
@@ -155,7 +181,7 @@ export function LifeGrid({ birth, end, today, unit, events, noteKeys, selected, 
         }
       }
     }
-  }, [lay, model, plc, rows, spans, today, end, unit, noteKeys, selected, theme]);
+  }, [lay, model, plc, rows, spans, today, end, unit, noteKeys, selected, theme, energy]);
 
   const pick = (e: React.PointerEvent<HTMLCanvasElement>): HoverCell | null => {
     if (!lay) return null;

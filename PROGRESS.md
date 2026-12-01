@@ -49,6 +49,22 @@ Paused 2026-12-01 at the owner's request. Resume from "Next up".
 - `npm test` (29 tests) and `npm run build` pass. Playwright checked view switching and the frequency input at 375px in light and dark modes, with no page errors or horizontal overflow.
 - HTTPS is working and enforced after restarting GitHub Pages certificate provisioning. The app listing and live sign-in checks remain to be done. The UI changes are ready to deploy.
 
+## Energy and new views (2026-12-01)
+
+- **Energy overlay** (Settings → "Energy overlay", stored in localStorage `life:energy`, default on): tints the Grid (wash plus ahead-cell tint per year of age), Decades columns, Timeline axis/tracks and the One-day bar by typical energy, which is the mean of physical capacity and learning speed.
+- **Model** in `src/lib/energy.ts` (tested in `tests/energy.test.ts`):
+  - Capacity curves: physical, from Fleg 2005 (VO₂max) and Volpi 2004; learning, from Hartshorne & Germine 2015 and Salthouse 2009; knowledge, from Hartshorne & Germine 2015.
+  - Healthy horizon = lifespan − (LE at 60 − HALE at 60), using WHO HALE data in `src/data/healthyYears.json` (`scripts/build-healthy-years.py`).
+  - Time budget from ATUS 2023.
+  - Age windows: language (Hartshorne/Tenenbaum/Pinker 2018), medicine (AAMC), physical peak (Fiatarone 1990), founding (Azoulay 2020), mentoring.
+- **New views:**
+  - **One day:** life compressed into 24 hours, plus the one-year equivalent and when the healthy evening ends.
+  - **Energy:** capacity chart with "you", the healthy-years readout, and windows showing healthy years of use if you start now.
+  - **Free time:** remaining years split into sleep, work, upkeep, travel and free time, including free years in good health and an adjustable retirement age.
+- The view choice persists in `life:view`. On mobile, the view switch wraps.
+- The hero ring (life %) was removed because it barely moved day to day. In its place there is an advanced **Life clock** view: concentric live rings for life, decade, year, month, week, day, hour, minute and second (`src/lib/rings.ts`, `src/components/LifeClock.tsx`). It is hidden until Settings → "Life clock" is on (localStorage `life:rings`, default off).
+- 45 tests and the build pass. Playwright checked 1280 light and 375 dark: no page errors and no overflow.
+
 ## Original next up (owner requests, 2026-12-01)
 
 1. **Fonts: make it feel like a statistics app, not a newspaper.**

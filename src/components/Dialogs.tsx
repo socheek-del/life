@@ -128,7 +128,23 @@ export function SignIn({ onClose, confirmEmail }: { onClose: () => void; confirm
   );
 }
 
-export function Settings({ store, user, onClose }: { store: Store; user: User | null; onClose: () => void }) {
+export function Settings({
+  store,
+  user,
+  energy,
+  setEnergy,
+  rings,
+  setRings,
+  onClose,
+}: {
+  store: Store;
+  user: User | null;
+  energy: boolean;
+  setEnergy: (on: boolean) => void;
+  rings: boolean;
+  setRings: (on: boolean) => void;
+  onClose: () => void;
+}) {
   const [confirm, setConfirm] = useState(false);
   const [busy, setBusy] = useState(false);
   const profile = store.data.profile;
@@ -144,6 +160,28 @@ export function Settings({ store, user, onClose }: { store: Store; user: User | 
           onClose();
         }}
       />
+      <hr />
+      <label className="switch-row">
+        <span>
+          <strong>Energy overlay</strong>
+          <span className="muted small">
+            Tint the grid, decades, timeline and day views by typical energy at each age: physical capacity and learning speed, from
+            population research. Stored on this device.
+          </span>
+        </span>
+        <input type="checkbox" role="switch" className="switch" checked={energy} onChange={(e) => setEnergy(e.target.checked)} />
+      </label>
+      <label className="switch-row">
+        <span>
+          <strong>
+            Life clock <span className="badge">Advanced</span>
+          </strong>
+          <span className="muted small">
+            Adds a view with live rings for every unit of time, from the current second out to your whole life. Stored on this device.
+          </span>
+        </span>
+        <input type="checkbox" role="switch" className="switch" checked={rings} onChange={(e) => setRings(e.target.checked)} />
+      </label>
       <hr />
       {user ? (
         <div className="account">
