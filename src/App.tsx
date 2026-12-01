@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { Compare } from "./components/Compare";
 import { Countdowns } from "./components/Countdowns";
 import { Settings, SignIn } from "./components/Dialogs";
 import { Journal } from "./components/Journal";
@@ -15,6 +16,7 @@ const TABS = [
   { id: "overview", label: "Overview" },
   { id: "journal", label: "Journal" },
   { id: "countdowns", label: "Countdowns" },
+  { id: "compare", label: "Compare" },
   { id: "share", label: "Share" },
 ] as const;
 type Tab = (typeof TABS)[number]["id"];
@@ -203,6 +205,8 @@ function Main() {
           <Journal store={store} stats={stats} />
         ) : tab === "countdowns" ? (
           <Countdowns store={store} stats={stats} />
+        ) : tab === "compare" ? (
+          <Compare stats={stats} events={store.data.events} />
         ) : tab === "share" ? (
           <Share
             store={store}

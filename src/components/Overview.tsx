@@ -39,25 +39,43 @@ const VIEWS = [
 ] as const;
 type View = (typeof VIEWS)[number][0];
 
-function savedView(): View {
+function stored(key: string): View | null {
   try {
-    const v = localStorage.getItem("life:view");
-    return VIEWS.some(([id]) => id === v) ? (v as View) : "decades";
+    const v = localStorage.getItem(key);
+    return VIEWS.some(([id]) => id === v) ? (v as View) : null;
   } catch {
-    return "decades";
+    return null;
   }
 }
 
+function store_(key: string, v: View | null) {
+  try {
+    if (v) localStorage.setItem(key, v);
+    else localStorage.removeItem(key);
+  } catch {
+    // ignore
+  }
+}
+
+const PinIcon = () => (
+  <svg viewBox="0 0 16 16" aria-hidden="true" className="pin-icon">
+    <path d="M10.2 1.8 14.2 5.8 12.6 6.6 9.9 9.3 10.1 12.4 8.9 13.6 6.1 10.8 2.6 14.3 1.7 13.4 5.2 9.9 2.4 7.1 3.6 5.9 6.7 6.1 9.4 3.4z" fill="currentColor" />
+  </svg>
+);
+
 export function Overview({ profile, stats, store, unit, setUnit, theme, energy, rings, signedIn, onEditProfile, onSignIn }: Props) {
-  const [chosen, setViewState] = useState<View>(savedView);
+  // A pinned view always opens first; otherwise the last one used.
+  const [pinned, setPinnedState] = useState<View | null>(() => stored("life:pinned-view"));
+  const [chosen, setViewState] = useState<View>(() => pinned ?? stored("life:view") ?? "decades");
   const view: View = chosen === "clock" && !rings ? "decades" : chosen;
   const setView = (v: View) => {
     setViewState(v);
-    try {
-      localStorage.setItem("life:view", v);
-    } catch {
-      // ignore
-    }
+    store_("life:view", v);
+  };
+  const togglePin = () => {
+    const next = pinned === view ? null : view;
+    setPinnedState(next);
+    store_("life:pinned-view", next);
   };
   const healthyEnd = healthyEndAge(TABLES, HEALTHY, profile.country, profile.sex, stats.lifespan);
   const [selected, setSelected] = useState<HoverCell | null>(null);
@@ -105,9 +123,12 @@ export function Overview({ profile, stats, store, unit, setUnit, theme, energy, 
       </section>
 
       <section className="panel grid-panel" aria-label="Life views">
-        <div className="view-heading"><div><div className="caps">Explore your time</div><h2>Life, in perspective</h2></div>
+        <div className="view-heading"><div><div className="caps">Explore your time</div><h2 className="view-title">Life, in perspective
+          <button className={`pin-btn${pinned === view ? " on" : ""}`} aria-pressed={pinned === view} onClick={togglePin} title={pinned === view ? "This view opens first. Click to unpin." : "Open this view first every time"}>
+            <PinIcon />{pinned === view ? "Pinned" : "Pin view"}
+          </button></h2></div>
           <div className="segmented view-switch" role="group" aria-label="View">
-            {VIEWS.filter(([id]) => id !== "clock" || rings).map(([id, label]) => <button key={id} aria-pressed={view === id} className={view === id ? "on" : ""} onClick={() => setView(id)}>{label}</button>)}
+            {VIEWS.filter(([id]) => id !== "clock" || rings).map(([id, label]) => <button key={id} aria-pressed={view === id} className={view === id ? "on" : ""} onClick={() => setView(id)}>{label}{pinned === id && <span className="pinned-mark" aria-label="pinned"><PinIcon /></span>}</button>)}
           </div>
         </div>
         {view === "grid" && <>

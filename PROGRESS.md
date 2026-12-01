@@ -65,6 +65,15 @@ Paused 2026-12-01 at the owner's request. Resume from "Next up".
 - The hero ring (life %) was removed because it barely moved day to day. In its place there is an advanced **Life clock** view: concentric live rings for life, decade, year, month, week, day, hour, minute and second (`src/lib/rings.ts`, `src/components/LifeClock.tsx`). It is hidden until Settings → "Life clock" is on (localStorage `life:rings`, default off).
 - 45 tests and the build pass. Playwright checked 1280 light and 375 dark: no page errors and no overflow.
 
+## Compare tab and pinned views (2026-12-01, built, not yet deployed)
+
+- **Compare** tab (top nav, not on the Overview): 17 historic lives in `src/data/people.ts`, mixing early peaks with late bloomers. Ages are checked against birth and death years in `tests/compare.test.ts`; the logic is in `src/lib/compare.ts`.
+  - The chart lines rows up by age with a "your age" line through them; the owner's own milestones appear as diamonds.
+  - "At {age}" cards show what each person had done by that age and what came next.
+  - Picks are stored in localStorage `life:compare`, with filters for All, Early peaks and Late bloomers.
+- **Pin a view:** the pin button next to "Life, in perspective" stores `life:pinned-view`. A pinned view always opens first; otherwise the last view used opens.
+- 49 tests and the build pass. Playwright checked 1280 light and 375 dark, including pinning across a reload. The changes are uncommitted: auto mode blocked the push to `main`.
+
 ## Original next up (owner requests, 2026-12-01)
 
 1. **Fonts: make it feel like a statistics app, not a newspaper.**
